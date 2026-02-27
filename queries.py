@@ -1,9 +1,9 @@
 OVERVIEW_TOTALS = """
 SELECT
-  COUNT(*) AS total_states,
-  COUNT(DISTINCT metadata_id) AS total_entities,
-  date(MIN(last_updated_ts), 'unixepoch') AS first_record,
-  date(MAX(last_updated_ts), 'unixepoch') AS last_record
+  COUNT(*)                                    AS total_states,
+  COUNT(DISTINCT metadata_id)                 AS total_entities,
+  date(MIN(last_updated_ts), 'unixepoch')     AS first_record,
+  date(MAX(last_updated_ts), 'unixepoch')     AS last_record
 FROM states;
 """
 
@@ -19,7 +19,7 @@ SELECT
     WHEN m.entity_id LIKE 'cover.%'          THEN 'cover'
     ELSE 'other'
   END AS domain,
-  COUNT(*) AS total_states,
+  COUNT(*)                                            AS total_states,
   ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM states), 2) AS pct
 FROM states s
 JOIN states_meta m ON s.metadata_id = m.metadata_id
@@ -30,66 +30,43 @@ ORDER BY total_states DESC;
 OVERVIEW_BY_MONTH = """
 SELECT
   strftime('%Y-%m', last_updated_ts, 'unixepoch') AS month,
-  COUNT(*) AS total_states
+  COUNT(*)                                         AS total_states
 FROM states
 GROUP BY month
 ORDER BY month;
 """
 
-DEVICE_TRACKERS = """
+# Entidades más ruidosas en los últimos 30 días (registros/día medio)
+NOISY_ENTITIES = """
 SELECT
   m.entity_id,
-  COUNT(*) AS total_states,
-  ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM states), 2) AS pct_total,
-  date(MIN(s.last_updated_ts), 'unixepoch') AS first_seen,
-  date(MAX(s.last_updated_ts), 'unixepoch') AS last_seen,
-  ROUND((MAX(s.last_updated_ts) - MIN(s.last_updated_ts)) / NULLIF(COUNT(*) - 1, 0), 1) AS avg_seconds_between
+  SUBSTR(m.entity_id, 1, INSTR(m.entity_id, '.') - 1) AS domain,
+  COUNT(*)                                             AS total_states_30d,
+  ROUND(COUNT(*) * 1.0 / 30, 1)                       AS records_per_day,
+  ROUND(
+    (MAX(s.last_updated_ts) - MIN(s.last_updated_ts))
+    / NULLIF(COUNT(*) - 1, 0), 1
+  )                                                    AS avg_seconds_between
 FROM states s
 JOIN states_meta m ON s.metadata_id = m.metadata_id
-WHERE m.entity_id LIKE 'device_tracker.%'
+WHERE s.last_updated_ts > strftime('%s', 'now', '-30 days')
 GROUP BY m.entity_id
-ORDER BY total_states DESC;
-"""
-
-ENERGY_SENSORS = """
-SELECT
-  m.entity_id,
-  COUNT(*) AS total_states,
-  ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM states), 2) AS pct_total,
-  date(MIN(s.last_updated_ts), 'unixepoch') AS first_seen,
-  date(MAX(s.last_updated_ts), 'unixepoch') AS last_seen,
-  ROUND((MAX(s.last_updated_ts) - MIN(s.last_updated_ts)) / NULLIF(COUNT(*) - 1, 0), 1) AS avg_seconds_between
-FROM states s
-JOIN states_meta m ON s.metadata_id = m.metadata_id
-WHERE m.entity_id LIKE 'sensor.%'
-  AND (
-    m.entity_id LIKE '%shelly%'
-    OR m.entity_id LIKE '%voltaje%'
-    OR m.entity_id LIKE '%intensidad%'
-    OR m.entity_id LIKE '%potencia%'
-    OR m.entity_id LIKE '%consumo%'
-    OR m.entity_id LIKE '%voltage%'
-    OR m.entity_id LIKE '%current%'
-    OR m.entity_id LIKE '%power%'
-    OR m.entity_id LIKE '%energia%'
-    OR m.entity_id LIKE '%energy%'
-    OR m.entity_id LIKE '%watt%'
-    OR m.entity_id LIKE '%amper%'
-    OR m.entity_id LIKE '%setup_sergio%'
-  )
-GROUP BY m.entity_id
-ORDER BY total_states DESC;
+HAVING COUNT(*) > 10
+ORDER BY records_per_day DESC;
 """
 
 FULL_RANKING = """
 SELECT
   m.entity_id,
-  SUBSTR(m.entity_id, 1, INSTR(m.entity_id, '.') - 1) AS domain,
-  COUNT(*) AS total_states,
-  ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM states), 2) AS pct_total,
-  date(MIN(s.last_updated_ts), 'unixepoch') AS first_seen,
-  date(MAX(s.last_updated_ts), 'unixepoch') AS last_seen,
-  ROUND((MAX(s.last_updated_ts) - MIN(s.last_updated_ts)) / NULLIF(COUNT(*) - 1, 0), 1) AS avg_seconds_between
+  SUBSTR(m.entity_id, 1, INSTR(m.entity_id, '.') - 1)             AS domain,
+  COUNT(*)                                                          AS total_states,
+  ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM states), 2)       AS pct_total,
+  date(MIN(s.last_updated_ts), 'unixepoch')                         AS first_seen,
+  date(MAX(s.last_updated_ts), 'unixepoch')                         AS last_seen,
+  ROUND(
+    (MAX(s.last_updated_ts) - MIN(s.last_updated_ts))
+    / NULLIF(COUNT(*) - 1, 0), 1
+  )                                                                 AS avg_seconds_between
 FROM states s
 JOIN states_meta m ON s.metadata_id = m.metadata_id
 GROUP BY m.entity_id
@@ -103,7 +80,7 @@ def ENTITY_EVOLUTION(entity_id: str) -> str:
     return f"""
 SELECT
   date(s.last_updated_ts, 'unixepoch') AS day,
-  COUNT(*) AS total_states
+  COUNT(*)                              AS total_states
 FROM states s
 JOIN states_meta m ON s.metadata_id = m.metadata_id
 WHERE m.entity_id = '{safe}'
