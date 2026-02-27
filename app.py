@@ -151,15 +151,17 @@ with tab2:
 
         with col_a:
             st.subheader("Top 15 por volumen")
+            df_dt_plot = df_dt.head(15).copy()
+            df_dt_plot["label"] = df_dt_plot["entity_id"].str.replace("device_tracker.", "", regex=False)
             fig = px.bar(
-                df_dt.head(15),
-                x="total_states", y="entity_id",
+                df_dt_plot,
+                x="total_states", y="label",
                 orientation="h", text="pct_total",
-                labels={"entity_id": "", "total_states": "Estados", "pct_total": "%"},
+                labels={"label": "", "total_states": "Estados", "pct_total": "%"},
                 color="total_states", color_continuous_scale="Reds",
             )
             fig.update_traces(texttemplate="%{text}%", textposition="outside")
-            fig.update_layout(yaxis={"autorange": "reversed"}, coloraxis_showscale=False)
+            fig.update_layout(yaxis={"autorange": "reversed"}, coloraxis_showscale=False, height=450)
             st.plotly_chart(fig, use_container_width=True)
 
         with col_b:
@@ -191,15 +193,17 @@ with tab3:
 
         with col_a:
             st.subheader("Top 15 por volumen")
+            df_en_plot = df_en.head(15).copy()
+            df_en_plot["label"] = df_en_plot["entity_id"].str.replace("sensor.", "", regex=False)
             fig = px.bar(
-                df_en.head(15),
-                x="total_states", y="entity_id",
+                df_en_plot,
+                x="total_states", y="label",
                 orientation="h", text="pct_total",
-                labels={"entity_id": "", "total_states": "Estados", "pct_total": "%"},
+                labels={"label": "", "total_states": "Estados", "pct_total": "%"},
                 color="total_states", color_continuous_scale="Oranges",
             )
             fig.update_traces(texttemplate="%{text}%", textposition="outside")
-            fig.update_layout(yaxis={"autorange": "reversed"}, coloraxis_showscale=False)
+            fig.update_layout(yaxis={"autorange": "reversed"}, coloraxis_showscale=False, height=450)
             st.plotly_chart(fig, use_container_width=True)
 
         with col_b:
