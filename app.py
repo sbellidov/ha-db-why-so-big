@@ -67,7 +67,7 @@ if st.sidebar.button("🔄 Actualizar datos", help="Extrae datos frescos del Pi 
         st.sidebar.error(f"Error:\n{result.stderr[-400:]}")
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Fuente: `/config/home-assistant_v2.db`  \n`192.168.10.53` vía `ssh ha`")
+st.sidebar.caption("Fuente: `/config/home-assistant_v2.db`  \nvía `ssh ha`")
 
 # ─── sin datos ───────────────────────────────────────────────────────────────
 
